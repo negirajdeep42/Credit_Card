@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <h1>Will this customer miss next month's payment?</h1>
+  <p>Enter six months of a card holder's history. The {{ summary.best_model }} model
+     (ROC-AUC {{ "%.3f"|format(summary.metrics[0].ROC_AUC) }}) estimates the chance they default next month.</p>
+</section>
+
+<div class="layout">
+  <form method="post" class="card form" id="risk-form" novalidate>
+    <div class="form-head">
+      <h2>Customer details</h2>
+      <div class="presets">
+        <span>Load example:</span>
+        <button type="button" class="chip" data-sample="low">Reliable payer</button>
+        <button type="button" class="chip" data-sample="high">Struggling payer</button>
+      </div>
+    </div>
+
+    {% if errors %}
+    <p class="alert">Check the highlighted fields. Amounts must be numbers, the credit limit above 0 and age between 18 and 100.</p>
+    {% endif %}
+
+    <fieldset>
+      <legend>Profile</legend>
+      <div class="grid g5">
+        <label class="{{ 'bad' if 'LIMIT_BAL' in errors }}">Credit limit
+          <input type="number" id="LIMIT_BAL" name="LIMIT_BAL" min="1" step="any" value="{{ values.LIMIT_BAL|num }}" required></label>
+        <label class="{{ 'bad' if 'AGE' in errors }}">Age
+          <input type="number" id="AGE" name="AGE" min="18" max="100" value="{{ values.AGE|num }}" required></label>
+        <label>Sex
+          <select id="SEX" name="SEX">
+            {% for v, t in [(1,'Male'),(2,'Female')] %}<option value="{{ v }}" {{ 'selected' if values.SEX|num == v }}>{{ t }}</option>{% endfor %}
+          </select></label>
+        <label>Education
+          <select id="EDUCATION" name="EDUCATION">
+            {% for v, t in [(1,'Graduate school'),(2,'University'),(3,'High school'),(4,'Other')] %}<option value="{{ v }}" {{ 'selected' if values.EDUCATION|num == v }}>{{ t }}</option>{% endfor %}
+          </select></label>
+        <label>Marital status
+          <select id="MARRIAGE" name="MARRIAGE">
+            {% for v, t in [(1,'Married'),(2,'Single'),(3,'Other')] %}<option value="{{ v }}" {{ 'selected' if values.MARRIAGE|num == v }}>{{ t }}</option>{% endfor %}
+          </select></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Monthly history <span class="muted">(most recent first)</span></legend>
+      <div class="history">
+        <table>
+          <thead><tr><th scope="col">Month</th><th scope="col">Repayment status</th><th scope="col">Bill amount</th><th scope="col">Amount paid</th></tr></thead>
+          <tbody>
+          {% for m in months %}{% set i = loop.index %}
+            <tr>
+              <th scope="row">{{ m }}</th>
+              <td><select id="PAY_{{ i }}" name="PAY_{{ i }}" aria-label="{{ m }} repayment status">
+                {% for v, t in pay_status %}<option value="{{ v }}" {{ 'selected' if values['PAY_%d'|format(i)]|num == v }}>{{ t }}</option>{% endfor %}
+              </select></td>
+              <td class="{{ 'bad' if 'BILL_AMT%d'|format(i) in errors }}"><input type="number" step="any" id="BILL_AMT{{ i }}" name="BILL_AMT{{ i }}" aria-label="{{ m }} bill amount" value="{{ values['BILL_AMT%d'|format(i)]|num }}"></td>
+              <td class="{{ 'bad' if 'PAY_AMT%d'|format(i) in errors }}"><input type="number" step="any" min="0" id="PAY_AMT{{ i }}" name="PAY_AMT{{ i }}" aria-label="{{ m }} amount paid" value="{{ values['PAY_AMT%d'|format(i)]|num }}"></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </fieldset>
+
+    <button type="submit" class="primary">Predict default risk</button>
+  </form>
+
+  <aside class="card result {{ 'band-' ~ result.band if result }}" aria-live="polite">
+    {% if result %}
+      {% set pct = (result.probability * 100)|round(1) %}
+      <p class="eyebrow">Chance of default next month</p>
+      <p class="big">{{ pct }}<span>%</span></p>
+      <div class="meter" role="img" aria-label="Risk meter at {{ pct }} percent">
+        <div class="meter-fill" style="width: {{ pct }}%"></div>
+        <div class="meter-tick" style="left: 30%"></div>
+        <div class="meter-tick" style="left: 50%"></div>
+      </div>
+      <div class="meter-scale"><span>0%</span><span style="left:30%">30%</span><span style="left:50%">50%</span><span style="left:100%">100%</span></div>
+      <p class="verdict">
+        <span class="pill">{{ {'low': 'Low risk', 'medium': 'Medium risk', 'high': 'High risk'}[result.band] }}</span>
+        {% if result.prediction %}The model predicts this customer <strong>will default</strong>.
+        {% else %}The model predicts this customer <strong>will pay</strong>.{% endif %}
+      </p>
+      <h3>What the model sees</h3>
+      <ul class="facts">
+        {% for f in result.facts %}
+        <li class="{{ 'warn' if f.warn }}"><span>{{ f.label }}</span><strong>{{ f.value }}</strong></li>
+        {% endfor %}
+      </ul>
+      <p class="note">Risk bands: under 30% low, 30 to 50% medium, 50% and above high (predicted default).</p>
+    {% else %}
+      <p class="eyebrow">Your result appears here</p>
+      <p class="empty">The form is filled with an example customer. Press <strong>Predict default risk</strong> to score them, or load the struggling payer to compare.</p>
+      <ul class="facts static">
+        <li><span>Customers in training data</span><strong>{{ "{:,}".format(summary.n_customers) }}</strong></li>
+        <li><span>Overall default rate</span><strong>{{ "%.1f"|format(summary.default_rate * 100) }}%</strong></li>
+        <li><span>Model</span><strong>{{ summary.best_model }}</strong></li>
+      </ul>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const SAMPLES = {{ samples|tojson }};
+  document.querySelectorAll("[data-sample]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const s = SAMPLES[btn.dataset.sample];
+      for (const [k, v] of Object.entries(s)) {
+        const el = document.getElementById(k);
+        if (el) el.value = v;
+      }
+      document.querySelectorAll(".bad").forEach(e => e.classList.remove("bad"));
+    });
+  });
+</script>
+{% endblock %}

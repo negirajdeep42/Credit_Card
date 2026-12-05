@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Model results · Default Risk Check{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>How the four models compare</h1>
+  <p>Each model was trained on 80% of the data and tested on the remaining {{ "{:,}".format((summary.n_customers * 0.2)|round|int) }} customers it had never seen.
+     Only {{ "%.0f"|format(summary.default_rate * 100) }}% of customers default, so a model that always says "will pay" already scores {{ "%.0f"|format((1 - summary.default_rate) * 100) }}% accuracy.
+     ROC-AUC and recall show more about real performance.</p>
+</section>
+
+<section class="card">
+  <h2>Test-set scores</h2>
+  <div class="table-scroll">
+    <table class="scores">
+      <thead><tr><th scope="col">Model</th><th scope="col">ROC-AUC</th><th scope="col">Recall</th><th scope="col">Precision</th><th scope="col">F1</th><th scope="col">Accuracy</th></tr></thead>
+      <tbody>
+      {% for m in summary.metrics %}
+        <tr class="{{ 'best' if loop.first }}">
+          <th scope="row">{{ m.Model }}{% if loop.first %} <span class="pill small">Used for predictions</span>{% endif %}</th>
+          <td>{{ "%.3f"|format(m.ROC_AUC) }}</td><td>{{ "%.3f"|format(m.Recall) }}</td>
+          <td>{{ "%.3f"|format(m.Precision) }}</td><td>{{ "%.3f"|format(m.F1) }}</td><td>{{ "%.3f"|format(m.Accuracy) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Recall: share of real defaulters the model catches. Precision: share of flagged customers who really default. All models use balanced class weights.</p>
+</section>
+
+<section class="card">
+  <h2>What drives the prediction</h2>
+  <p class="muted">Random Forest feature importance, top 10. Payment history dominates.</p>
+  <ol class="bars">
+    {% for t in top %}
+    <li>
+      <span class="bar-label">{{ t.label }}</span>
+      <span class="bar-track"><span class="bar" style="width: {{ (t.importance / max_imp * 100)|round(1) }}%"></span></span>
+      <span class="bar-val">{{ "%.3f"|format(t.importance) }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section>
+  <h2 class="section-h">Charts from the analysis</h2>
+  <div class="gallery">
+    {% for file, cap in [
+      ('06_roc_curves.png', 'ROC curves for all four models'),
+      ('07_confusion_matrices.png', 'Confusion matrices on the test set'),
+      ('04_default_by_pay_status.png', 'Default rate by last month\'s repayment status'),
+      ('02_default_rate_by_category.png', 'Default rate by sex, education and marital status'),
+      ('03_limit_age_distribution.png', 'Credit limit and age by default status'),
+      ('01_target_distribution.png', 'How many customers default'),
+      ('05_correlation_heatmap.png', 'Correlation between all features'),
+      ('08_model_comparison.png', 'All metrics side by side'),
+    ] %}
+    <figure class="card shot">
+      <a href="{{ url_for('charts', name=file) }}" target="_blank"><img src="{{ url_for('charts', name=file) }}" alt="{{ cap }}" loading="lazy"></a>
+      <figcaption>{{ cap }}</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

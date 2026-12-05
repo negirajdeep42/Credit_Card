@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Default Risk Check{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="{{ url_for('predict') }}">
+        <span class="brand-mark" aria-hidden="true"></span>Default Risk Check
+      </a>
+      <nav>
+        <a href="{{ url_for('predict') }}" class="{{ 'on' if active == 'predict' }}">Predict</a>
+        <a href="{{ url_for('results') }}" class="{{ 'on' if active == 'results' }}">Model results</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="wrap foot">
+    Trained on the <a href="https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients" target="_blank" rel="noopener">UCI Default of Credit Card Clients</a> dataset
+    ({{ "{:,}".format(summary.n_customers) }} customers, Taiwan, 2005). Amounts are in NT dollars. This is a student project, not financial advice.
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

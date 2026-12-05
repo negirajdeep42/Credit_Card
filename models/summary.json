@@ -1,0 +1,81 @@
+{
+  "best_model": "Random Forest",
+  "n_customers": 29965,
+  "default_rate": 0.22125813449023862,
+  "metrics": [
+    {
+      "Model": "Random Forest",
+      "Accuracy": 0.7677,
+      "Precision": 0.4801,
+      "Recall": 0.6018,
+      "F1": 0.5341,
+      "ROC_AUC": 0.7757
+    },
+    {
+      "Model": "Decision Tree",
+      "Accuracy": 0.7565,
+      "Precision": 0.4619,
+      "Recall": 0.6086,
+      "F1": 0.5252,
+      "ROC_AUC": 0.7612
+    },
+    {
+      "Model": "Logistic Regression",
+      "Accuracy": 0.7465,
+      "Precision": 0.4461,
+      "Recall": 0.6018,
+      "F1": 0.5124,
+      "ROC_AUC": 0.7538
+    },
+    {
+      "Model": "SVM (RBF)",
+      "Accuracy": 0.7465,
+      "Precision": 0.4461,
+      "Recall": 0.6026,
+      "F1": 0.5127,
+      "ROC_AUC": 0.7478
+    }
+  ],
+  "top_features": [
+    {
+      "feature": "MAX_DELAY",
+      "importance": 0.1126
+    },
+    {
+      "feature": "PAY_1",
+      "importance": 0.0998
+    },
+    {
+      "feature": "NUM_DELAYS",
+      "importance": 0.0892
+    },
+    {
+      "feature": "AVG_PAY_STATUS",
+      "importance": 0.0842
+    },
+    {
+      "feature": "PAY_2",
+      "importance": 0.0406
+    },
+    {
+      "feature": "CREDIT_UTILIZATION",
+      "importance": 0.034
+    },
+    {
+      "feature": "TOTAL_PAYMENT",
+      "importance": 0.0324
+    },
+    {
+      "feature": "AVG_UTILIZATION",
+      "importance": 0.0318
+    },
+    {
+      "feature": "AVG_PAYMENT",
+      "importance": 0.0316
+    },
+    {
+      "feature": "PAY_AMT1",
+      "importance": 0.0289
+    }
+  ]
+}
